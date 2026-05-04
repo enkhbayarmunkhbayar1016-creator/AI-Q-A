@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: email-spam-detector
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PYTHONUTF8
+        value: "1"
+      - key: PORT
+        value: "10000"
+    plan: free

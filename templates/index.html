@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Имэйл Шалгагч</title>
+<style>
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --border:   #30363d;
+    --accent:   #58a6ff;
+    --green:    #3fb950;
+    --red:      #f85149;
+    --yellow:   #d29922;
+    --text:     #e6edf3;
+    --muted:    #8b949e;
+    --radius:   10px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; }
+
+  header {
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:0 2rem; display:flex; align-items:center; justify-content:space-between; height:56px;
+  }
+  .logo { display:flex; align-items:center; gap:.6rem; font-weight:700; font-size:1.1rem; }
+  .logo svg { color:var(--accent); }
+  .badge { font-size:.72rem; background:rgba(88,166,255,.15); color:var(--accent); border:1px solid rgba(88,166,255,.3); padding:2px 8px; border-radius:20px; letter-spacing:.04em; }
+
+  main { max-width:860px; margin:2.5rem auto; padding:0 1.5rem; }
+
+  .hero { text-align:center; margin-bottom:2rem; }
+  .hero h1 { font-size:1.9rem; font-weight:700; margin-bottom:.4rem; }
+  .hero p  { color:var(--muted); font-size:.93rem; }
+  .hero h1 span { color:var(--accent); }
+
+  /* ── tabs ── */
+  .tabs { display:flex; gap:0; margin-bottom:0; border-bottom:1px solid var(--border); }
+  .tab-btn {
+    padding:.65rem 1.4rem; font-size:.88rem; cursor:pointer;
+    border:1px solid transparent; border-bottom:none; border-radius:6px 6px 0 0;
+    background:transparent; color:var(--muted); transition:.15s; margin-bottom:-1px;
+    display:flex; align-items:center; gap:.45rem;
+  }
+  .tab-btn.active { background:var(--surface); border-color:var(--border); color:var(--text); }
+  .tab-btn:hover:not(.active) { color:var(--text); }
+
+  /* ── card ── */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:0 var(--radius) var(--radius) var(--radius); overflow:hidden; }
+  .card-header { padding:.8rem 1.2rem; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:.5rem; font-size:.83rem; color:var(--muted); background:rgba(255,255,255,.02); }
+  .dot { width:12px; height:12px; border-radius:50%; }
+  .dot.r{background:#f85149}.dot.y{background:#d29922}.dot.g{background:#3fb950}
+
+  textarea { width:100%; min-height:200px; background:transparent; border:none; outline:none; resize:vertical; padding:1.2rem 1.4rem; color:var(--text); font-family:'Cascadia Code','Consolas',monospace; font-size:.88rem; line-height:1.6; }
+  textarea::placeholder { color:var(--muted); }
+
+  /* ── image drop zone ── */
+  .drop-zone {
+    margin:1rem 1.4rem; border:2px dashed var(--border); border-radius:8px;
+    padding:2.5rem 1rem; text-align:center; cursor:pointer; transition:.2s;
+    color:var(--muted); font-size:.88rem; position:relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over { border-color:var(--accent); color:var(--accent); background:rgba(88,166,255,.05); }
+  .drop-zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+  .drop-zone svg { display:block; margin:0 auto .6rem; opacity:.5; }
+  .drop-zone .drop-hint { font-size:.78rem; margin-top:.3rem; opacity:.6; }
+
+  /* ── image preview ── */
+  #imgPreview { display:none; margin:0 1.4rem 1rem; position:relative; }
+  #imgPreview img { max-width:100%; max-height:280px; border-radius:6px; border:1px solid var(--border); display:block; }
+  #imgPreview .remove-img { position:absolute; top:6px; right:6px; background:rgba(0,0,0,.7); border:none; color:#fff; border-radius:50%; width:26px; height:26px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; }
+  #ocrText { display:none; margin:0 1.4rem .5rem; padding:.8rem 1rem; background:rgba(88,166,255,.07); border:1px solid rgba(88,166,255,.2); border-radius:6px; font-size:.82rem; color:var(--muted); line-height:1.5; max-height:100px; overflow-y:auto; white-space:pre-wrap; }
+  #ocrLabel { font-size:.75rem; color:var(--accent); margin:0 1.4rem .3rem; display:none; }
+
+  /* ── toolbar ── */
+  .toolbar { padding:.85rem 1.2rem; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:1rem; background:rgba(255,255,255,.02); }
+  .toolbar-left { display:flex; gap:.6rem; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; gap:.45rem; padding:.5rem 1rem; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:.83rem; cursor:pointer; transition:.15s; white-space:nowrap; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-primary { background:var(--accent); border-color:var(--accent); color:#000; font-weight:600; }
+  .btn-primary:hover { background:#79b8ff; border-color:#79b8ff; color:#000; }
+  .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-ocr { border-color:var(--yellow); color:var(--yellow); }
+  .btn-ocr:hover { background:rgba(210,153,34,.1); border-color:var(--yellow); color:var(--yellow); }
+  .char-count { font-size:.78rem; color:var(--muted); }
+
+  /* ── result ── */
+  #result { margin-top:1.5rem; display:none; }
+  .result-card { border-radius:var(--radius); border:1px solid; padding:1.4rem 1.6rem; display:flex; align-items:center; gap:1.5rem; }
+  .result-card.real { border-color:var(--green); background:rgba(63,185,80,.07); }
+  .result-card.spam { border-color:var(--red);   background:rgba(248,81,73,.07); }
+  .result-icon { font-size:2.8rem; line-height:1; }
+  .result-body { flex:1; }
+  .result-label { font-size:1.4rem; font-weight:700; margin-bottom:.3rem; }
+  .result-label.real { color:var(--green); }
+  .result-label.spam { color:var(--red);   }
+  .result-sub { font-size:.83rem; color:var(--muted); margin-bottom:.85rem; }
+  .bars { display:flex; flex-direction:column; gap:.5rem; }
+  .bar-row { display:flex; align-items:center; gap:.75rem; font-size:.8rem; }
+  .bar-label { width:140px; color:var(--muted); }
+  .bar-track { flex:1; height:8px; background:var(--border); border-radius:4px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:4px; transition:width .6s ease; }
+  .bar-fill.green{background:var(--green)}.bar-fill.red{background:var(--red)}
+  .bar-pct { width:40px; text-align:right; font-variant-numeric:tabular-nums; }
+
+  /* ── history ── */
+  #history-section { margin-top:2.5rem; }
+  #history-section h2 { font-size:.85rem; font-weight:600; margin-bottom:.85rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .history-table { width:100%; border-collapse:collapse; font-size:.83rem; }
+  .history-table th { text-align:left; padding:.6rem 1rem; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); background:var(--surface); font-size:.76rem; text-transform:uppercase; letter-spacing:.06em; }
+  .history-table td { padding:.65rem 1rem; border-bottom:1px solid var(--border); vertical-align:middle; }
+  .history-table tr:hover td { background:rgba(255,255,255,.025); }
+  .tag { display:inline-block; padding:2px 9px; border-radius:20px; font-size:.74rem; font-weight:600; letter-spacing:.03em; }
+  .tag.real { background:rgba(63,185,80,.15); color:var(--green); border:1px solid rgba(63,185,80,.3); }
+  .tag.spam { background:rgba(248,81,73,.15); color:var(--red);   border:1px solid rgba(248,81,73,.3); }
+  .tag.img  { background:rgba(88,166,255,.12); color:var(--accent); border:1px solid rgba(88,166,255,.25); font-size:.7rem; padding:1px 7px; margin-left:4px; }
+  .preview { color:var(--muted); max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .conf-text { font-variant-numeric:tabular-nums; }
+  .empty { text-align:center; padding:2.5rem 1rem; color:var(--muted); font-size:.88rem; }
+  .empty svg { display:block; margin:0 auto .75rem; opacity:.3; }
+
+  .spinner { width:15px; height:15px; border:2px solid rgba(0,0,0,.3); border-top-color:#000; border-radius:50%; animation:spin .7s linear infinite; display:none; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  footer { text-align:center; padding:2rem; font-size:.76rem; color:var(--muted); border-top:1px solid var(--border); margin-top:4rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/></svg>
+    Имэйл Шалгагч
+  </div>
+  <span class="badge">AI · Монгол</span>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Имэйл <span>жинхэнэ</span> үү, спам уу?</h1>
+    <p>Текст бичих эсвэл имэйлийн зургийг оруулах — AI шийдвэрлэнэ</p>
+  </div>
+
+  <!-- tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('text',this)">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 6H3M21 12H3M21 18H3"/></svg>
+      Текст оруулах
+    </button>
+    <button class="tab-btn" onclick="switchTab('image',this)">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      Зураг оруулах
+    </button>
+  </div>
+
+  <!-- TEXT tab -->
+  <div id="tab-text" class="card">
+    <div class="card-header"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span style="margin-left:.4rem">Имэйлийн текст</span></div>
+    <textarea id="emailText" placeholder="Имэйлийн агуулгыг энд буулгана уу...&#10;&#10;Жишээ:&#10;БАЯР ХҮРГЭЕ! Та 1,000,000 төгрөгийн сугалааны дэд эзэн болж байна! Банкны дансаа нэн даруй илгээнэ үү..."></textarea>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button class="btn" onclick="clearText()">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Цэвэрлэх
+        </button>
+        <button class="btn" onclick="loadExample(0)">Жишээ (жинхэнэ)</button>
+        <button class="btn" onclick="loadExample(1)">Жишээ (спам)</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:.8rem">
+        <span class="char-count" id="charCount">0 тэмдэгт</span>
+        <button class="btn btn-primary" id="checkBtn" onclick="checkEmail()">
+          <div class="spinner" id="spinner"></div>
+          <svg id="btnIcon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+          Шалгах
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMAGE tab -->
+  <div id="tab-image" class="card" style="display:none">
+    <div class="card-header"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span style="margin-left:.4rem">Имэйлийн зураг (screenshot)</span></div>
+
+    <div class="drop-zone" id="dropZone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+      <input type="file" id="fileInput" accept="image/*" onchange="onFileSelect(event)">
+      <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <div>Зургийг энд чирж оруулах эсвэл дарж сонгоно уу</div>
+      <div class="drop-hint">PNG, JPG, JPEG, WebP · Ctrl+V-р paste хийж болно</div>
+    </div>
+
+    <div id="imgPreview">
+      <img id="previewImg" src="" alt="">
+      <button class="remove-img" onclick="removeImage()">✕</button>
+    </div>
+    <div id="ocrLabel">📝 OCR-оор уншсан текст:</div>
+    <div id="ocrText"></div>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button class="btn btn-ocr" id="ocrBtn" onclick="runOCR()" style="display:none">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          Текст уншуулах (OCR)
+        </button>
+      </div>
+      <button class="btn btn-primary" id="imgCheckBtn" onclick="checkFromImage()" style="opacity:.4;pointer-events:none">
+        <div class="spinner" id="imgSpinner"></div>
+        <svg id="imgBtnIcon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+        Шалгах
+      </button>
+    </div>
+  </div>
+
+  <!-- result -->
+  <div id="result">
+    <div class="result-card" id="resultCard">
+      <div class="result-icon" id="resultIcon"></div>
+      <div class="result-body">
+        <div class="result-label" id="resultLabel"></div>
+        <div class="result-sub"  id="resultSub"></div>
+        <div class="bars">
+          <div class="bar-row"><span class="bar-label">✅ Жинхэнэ</span><div class="bar-track"><div class="bar-fill green" id="barReal" style="width:0%"></div></div><span class="bar-pct conf-text" id="pctReal">0%</span></div>
+          <div class="bar-row"><span class="bar-label">🚫 Спам/Хуурамч</span><div class="bar-track"><div class="bar-fill red" id="barSpam" style="width:0%"></div></div><span class="bar-pct conf-text" id="pctSpam">0%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- history -->
+  <div id="history-section">
+    <h2>Шалгасан имэйлүүд</h2>
+    <div class="card">
+      <table class="history-table" id="historyTable">
+        <thead><tr><th>#</th><th>Төрөл</th><th>Урьдчилан харах</th><th>Үр дүн</th><th>Итгэлцэл</th></tr></thead>
+        <tbody id="historyBody">
+          <tr id="emptyRow"><td colspan="5">
+            <div class="empty">
+              <svg width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/></svg>
+              Шалгасан имэйл байхгүй байна
+            </div>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer>Монгол Email Spam Detector · AI загвар · localhost:8080</footer>
+
+<script>
+const EXAMPLES = [
+  `Сайн байна уу Болд,\n\nМаргааш өглөөний 10 цагт уулзалт болно. Тайлангийн баримт бичгийг авчирна уу.\n\nХүндэтгэлтэй,\nГанаа`,
+  `БАЯР ХҮРГЭЕ!!! 🎉\n\nТаны имэйл хаяг олон улсын сугалаанд 5,000,000 төгрөгийн дэд эзэн болж байна!\nЛавлагааны дугаар: MGL87654321\n\nНЭН ДАРУЙ банкны дансны дугаараа илгээнэ үү!\n⚠️ Санал 24 цагт хүчинтэй!\n\nСугалааны товчоо`
+];
+
+let historyCount = 0;
+let currentImageB64 = null;
+let currentOCRText = "";
+
+// ── tab switch ───────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.getElementById('tab-text').style.display  = name==='text'  ? '' : 'none';
+  document.getElementById('tab-image').style.display = name==='image' ? '' : 'none';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('result').style.display = 'none';
+}
+
+// ── text tab ─────────────────────────────────────────────────────────────────
+document.getElementById('emailText').addEventListener('input', function(){
+  document.getElementById('charCount').textContent = this.value.length + ' тэмдэгт';
+});
+function clearText(){ document.getElementById('emailText').value=''; document.getElementById('charCount').textContent='0 тэмдэгт'; document.getElementById('result').style.display='none'; }
+function loadExample(i){ document.getElementById('emailText').value=EXAMPLES[i]; document.getElementById('charCount').textContent=EXAMPLES[i].length+' тэмдэгт'; }
+
+async function checkEmail() {
+  const text = document.getElementById('emailText').value.trim();
+  if(!text){ alert('Текст оруулна уу!'); return; }
+  setLoading('checkBtn','spinner','btnIcon',true);
+  try {
+    const d = await postJSON('/predict',{text});
+    showResult(d, text, false);
+  } finally { setLoading('checkBtn','spinner','btnIcon',false); }
+}
+
+// ── image tab ────────────────────────────────────────────────────────────────
+function onDragOver(e){ e.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+function onDragLeave(e){ document.getElementById('dropZone').classList.remove('drag-over'); }
+function onDrop(e){ e.preventDefault(); document.getElementById('dropZone').classList.remove('drag-over'); if(e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]); }
+function onFileSelect(e){ if(e.target.files[0]) loadImageFile(e.target.files[0]); }
+
+document.addEventListener('paste', function(e){
+  if(document.getElementById('tab-image').style.display==='none') return;
+  const item = [...(e.clipboardData.items||[])].find(i=>i.type.startsWith('image'));
+  if(item) loadImageFile(item.getAsFile());
+});
+
+function loadImageFile(file){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    currentImageB64 = e.target.result;
+    currentOCRText  = "";
+    document.getElementById('previewImg').src = currentImageB64;
+    document.getElementById('imgPreview').style.display = 'block';
+    document.getElementById('dropZone').style.display = 'none';
+    document.getElementById('ocrText').style.display = 'none';
+    document.getElementById('ocrLabel').style.display = 'none';
+    document.getElementById('ocrBtn').style.display = 'inline-flex';
+    const btn = document.getElementById('imgCheckBtn');
+    btn.style.opacity='1'; btn.style.pointerEvents='auto';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage(){
+  currentImageB64 = null; currentOCRText = "";
+  document.getElementById('imgPreview').style.display = 'none';
+  document.getElementById('dropZone').style.display = '';
+  document.getElementById('ocrText').style.display = 'none';
+  document.getElementById('ocrLabel').style.display = 'none';
+  document.getElementById('ocrBtn').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+  const btn = document.getElementById('imgCheckBtn');
+  btn.style.opacity='.4'; btn.style.pointerEvents='none';
+  document.getElementById('result').style.display='none';
+}
+
+async function runOCR(){
+  if(!currentImageB64){ alert('Эхлээд зураг оруулна уу!'); return; }
+  const ocrDiv = document.getElementById('ocrText');
+  const ocrLabel = document.getElementById('ocrLabel');
+  ocrDiv.textContent = '⏳ OCR уншиж байна...';
+  ocrDiv.style.display = 'block'; ocrLabel.style.display='block';
+  try {
+    const d = await postJSON('/ocr',{image: currentImageB64});
+    if(d.error){ ocrDiv.textContent='⚠️ '+d.error; return; }
+    if(!d.ocr_available || !d.text){
+      ocrDiv.textContent='⚠️ OCR боломжгүй байна. Текстийг гараар оруулна уу.';
+      return;
+    }
+    currentOCRText = d.text;
+    ocrDiv.textContent = d.text;
+  } catch(e){ ocrDiv.textContent='Алдаа: '+e; }
+}
+
+async function checkFromImage(){
+  if(!currentImageB64){ alert('Зураг оруулна уу!'); return; }
+  setLoading('imgCheckBtn','imgSpinner','imgBtnIcon',true);
+  try {
+    // If OCR text not yet extracted, try to get it
+    if(!currentOCRText){
+      const d = await postJSON('/ocr',{image: currentImageB64});
+      if(d && d.text && d.ocr_available) {
+        currentOCRText = d.text;
+        document.getElementById('ocrText').textContent = currentOCRText;
+        document.getElementById('ocrText').style.display='block';
+        document.getElementById('ocrLabel').style.display='block';
+      }
+    }
+    const textToCheck = currentOCRText || '[зургаас текст гарсангүй]';
+    if(!currentOCRText){
+      alert('OCR байхгүй тул текстийг гараар "Текст оруулах" таб дотор бичнэ үү.');
+      return;
+    }
+    const d = await postJSON('/predict',{text: textToCheck});
+    showResult(d, textToCheck, true);
+  } finally { setLoading('imgCheckBtn','imgSpinner','imgBtnIcon',false); }
+}
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+function setLoading(btnId, spinnerId, iconId, on){
+  document.getElementById(btnId).disabled = on;
+  document.getElementById(spinnerId).style.display = on ? 'block' : 'none';
+  document.getElementById(iconId).style.display    = on ? 'none'  : 'block';
+}
+
+async function postJSON(url, body){
+  const res = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  return res.json();
+}
+
+function showResult(d, text, fromImage){
+  if(d.error){ alert(d.error); return; }
+  const resultDiv = document.getElementById('result');
+  resultDiv.style.display='block';
+  document.getElementById('resultCard').className='result-card '+(d.is_spam?'spam':'real');
+  document.getElementById('resultIcon').textContent = d.is_spam?'🚫':'✅';
+  const lbl = document.getElementById('resultLabel');
+  lbl.className='result-label '+(d.is_spam?'spam':'real');
+  lbl.textContent = d.label;
+  document.getElementById('resultSub').textContent=`Итгэлцэл: ${d.confidence}% ${fromImage?'· Зургаас':''}`;
+  document.getElementById('barReal').style.width=d.real_prob+'%';
+  document.getElementById('barSpam').style.width=d.spam_prob+'%';
+  document.getElementById('pctReal').textContent=d.real_prob+'%';
+  document.getElementById('pctSpam').textContent=d.spam_prob+'%';
+  resultDiv.scrollIntoView({behavior:'smooth',block:'center'});
+  addHistory(d, text, fromImage);
+}
+
+function addHistory(d, text, fromImage){
+  document.getElementById('emptyRow').style.display='none';
+  historyCount++;
+  const preview = text.replace(/\n/g,' ').substring(0,55)+(text.length>55?'…':'');
+  const tr = document.createElement('tr');
+  tr.innerHTML=`
+    <td style="color:var(--muted);font-size:.78rem">${historyCount}</td>
+    <td>${fromImage?'<span class="tag img">📷 Зураг</span>':'<span style="color:var(--muted);font-size:.78rem">Текст</span>'}</td>
+    <td class="preview">${preview}</td>
+    <td><span class="tag ${d.is_spam?'spam':'real'}">${d.label}</span></td>
+    <td class="conf-text" style="color:${d.is_spam?'var(--red)':'var(--green)'}">${d.confidence}%</td>
+  `;
+  document.getElementById('historyBody').insertBefore(tr, document.getElementById('historyBody').firstChild);
+}
+</script>
+</body>
+</html>

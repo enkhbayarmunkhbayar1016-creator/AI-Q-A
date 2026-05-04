@@ -1,0 +1,10 @@
+emails.csv
+email_model.pkl
+venv/
+__pycache__/
+*.pyc
+*.pyo
+output/
+*.pkl
+.env
+.claude/

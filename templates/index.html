@@ -45,6 +45,15 @@
   }
   .tab-btn.active { background:var(--surface); border-color:var(--border); color:var(--text); }
   .tab-btn:hover:not(.active) { color:var(--text); }
+  .qa-field { padding:1rem 1.4rem 0; }
+  .qa-field label { display:block; margin-bottom:.45rem; color:var(--muted); font-size:.82rem; }
+  .qa-field textarea { min-height:110px; padding:.85rem 1rem; border:1px solid var(--border); border-radius:6px; }
+  .qa-field.context textarea { min-height:220px; }
+  #qaResult { display:none; margin-top:1.5rem; padding:1.2rem 1.4rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); }
+  #qaResult h2 { font-size:.9rem; color:var(--accent); margin-bottom:.6rem; }
+  #qaAnswer { line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #qaConfidence { margin-top:.6rem; color:var(--muted); font-size:.8rem; }
+  #qaError { display:none; margin:0 1.4rem 1rem; color:var(--red); font-size:.84rem; }
 
   /* ── card ── */
   .card { background:var(--surface); border:1px solid var(--border); border-radius:0 var(--radius) var(--radius) var(--radius); overflow:hidden; }
@@ -152,6 +161,10 @@
       <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
       Зураг оруулах
     </button>
+    <button class="tab-btn" onclick="switchTab('qa',this)">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
+      Асуулт-хариулт
+    </button>
   </div>
 
   <!-- TEXT tab -->
@@ -210,6 +223,34 @@
     </div>
   </div>
 
+  <!-- CONTEXT QA tab -->
+  <div id="tab-qa" class="card" style="display:none">
+    <div class="card-header"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span style="margin-left:.4rem">Контекстэд суурилсан асуулт-хариулт</span></div>
+    <div class="qa-field context">
+      <label for="qaContext">Контекст / баримтын текст</label>
+      <textarea class="qa-input" id="qaContext" maxlength="20000" placeholder="Хариулт хайх текстээ энд оруулна уу..."></textarea>
+    </div>
+    <div class="qa-field">
+      <label for="qaQuestion">Асуулт</label>
+      <textarea class="qa-input" id="qaQuestion" maxlength="1000" placeholder="Контекстийн талаар асуултаа бичнэ үү..."></textarea>
+    </div>
+    <div id="qaError" role="alert"></div>
+    <div class="toolbar">
+      <span class="char-count">Олон хэлний extractive QA · Монгол хэл дээрх чанар баталгаагүй</span>
+      <button class="btn btn-primary" id="qaBtn" onclick="askQuestion()">
+        <div class="spinner" id="qaSpinner"></div>
+        <svg id="qaBtnIcon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
+        Хариулт авах
+      </button>
+    </div>
+  </div>
+
+  <div id="qaResult" aria-live="polite">
+    <h2>Загварын хариулт</h2>
+    <div id="qaAnswer"></div>
+    <div id="qaConfidence"></div>
+  </div>
+
   <!-- result -->
   <div id="result">
     <div class="result-card" id="resultCard">
@@ -258,11 +299,13 @@ let currentOCRText = "";
 
 // ── tab switch ───────────────────────────────────────────────────────────────
 function switchTab(name, btn) {
-  document.getElementById('tab-text').style.display  = name==='text'  ? '' : 'none';
-  document.getElementById('tab-image').style.display = name==='image' ? '' : 'none';
+  ['text','image','qa'].forEach(tab => {
+    document.getElementById(`tab-${tab}`).style.display = name===tab ? '' : 'none';
+  });
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('result').style.display = 'none';
+  document.getElementById('qaResult').style.display = 'none';
 }
 
 // ── text tab ─────────────────────────────────────────────────────────────────
@@ -280,6 +323,31 @@ async function checkEmail() {
     const d = await postJSON('/predict',{text});
     showResult(d, text, false);
   } finally { setLoading('checkBtn','spinner','btnIcon',false); }
+}
+
+async function askQuestion() {
+  const context = document.getElementById('qaContext').value.trim();
+  const question = document.getElementById('qaQuestion').value.trim();
+  const errorBox = document.getElementById('qaError');
+  const resultBox = document.getElementById('qaResult');
+  errorBox.style.display = 'none';
+  resultBox.style.display = 'none';
+  setLoading('qaBtn','qaSpinner','qaBtnIcon',true);
+  try {
+    const data = await postJSON('/qa', {context, question});
+    if(data.error) throw new Error(data.error);
+    document.getElementById('qaAnswer').textContent =
+      data.answer || 'Өгсөн контекстоос хариулт олдсонгүй.';
+    document.getElementById('qaConfidence').textContent =
+      `Загварын итгэлцэл: ${(data.confidence * 100).toFixed(1)}%`;
+    resultBox.style.display = 'block';
+    resultBox.scrollIntoView({behavior:'smooth',block:'center'});
+  } catch (error) {
+    errorBox.textContent = error.message || 'Асуулт боловсруулахад алдаа гарлаа.';
+    errorBox.style.display = 'block';
+  } finally {
+    setLoading('qaBtn','qaSpinner','qaBtnIcon',false);
+  }
 }
 
 // ── image tab ────────────────────────────────────────────────────────────────

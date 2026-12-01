@@ -16,6 +16,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report
 from PIL import Image
+from qa import ContextQuestionAnswerer, QAInputError, QAServiceError
 
 try:
     import pytesseract
@@ -30,6 +31,7 @@ print(f"OCR горим: {'pytesseract (mon+rus+eng)' if OCR_AVAILABLE else 'ба
 MODEL_PATH   = Path("email_model.pkl")
 DATASET_PATH = Path("emails.csv")
 app = Flask(__name__)
+qa_service = ContextQuestionAnswerer()
 
 
 # ─── загвар ───────────────────────────────────────────────────────────────────
@@ -105,6 +107,24 @@ def predict():
         "spam_prob":  round(float(prob[1]) * 100, 1),
         "confidence": round(float(prob[label]) * 100, 1),
     })
+
+
+@app.route("/qa", methods=["POST"])
+def answer_question():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Хүсэлтийн өгөгдөл буруу байна"}), 400
+    try:
+        result = qa_service.answer(
+            context=data.get("context"),
+            question=data.get("question"),
+        )
+    except QAInputError as e:
+        return jsonify({"error": str(e)}), 400
+    except QAServiceError as e:
+        app.logger.exception("Question-answering request failed")
+        return jsonify({"error": str(e)}), 503
+    return jsonify(result)
 
 
 @app.route("/ocr", methods=["POST"])

@@ -16,6 +16,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report
 from PIL import Image
+from document_text import DocumentInputError, MAX_FILE_BYTES, extract_document_text
 from qa import ContextQuestionAnswerer, QAInputError, QAServiceError
 
 try:
@@ -125,6 +126,20 @@ def answer_question():
         app.logger.exception("Question-answering request failed")
         return jsonify({"error": str(e)}), 503
     return jsonify(result)
+
+
+@app.route("/qa/document", methods=["POST"])
+def upload_qa_document():
+    if request.content_length is not None and request.content_length > MAX_FILE_BYTES + 65536:
+        return jsonify({"error": "Файлын хэмжээ 10 MB-аас их байж болохгүй."}), 413
+    upload = request.files.get("file")
+    if upload is None or not upload.filename:
+        return jsonify({"error": "Файл сонгоно уу."}), 400
+    try:
+        text = extract_document_text(upload.filename, upload.stream.read(MAX_FILE_BYTES + 1))
+    except DocumentInputError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"text": text})
 
 
 @app.route("/ocr", methods=["POST"])

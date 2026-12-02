@@ -49,6 +49,9 @@
   .qa-field label { display:block; margin-bottom:.45rem; color:var(--muted); font-size:.82rem; }
   .qa-field textarea { min-height:110px; padding:.85rem 1rem; border:1px solid var(--border); border-radius:6px; }
   .qa-field.context textarea { min-height:220px; }
+  .qa-file-hint { margin-top:.4rem; color:var(--muted); font-size:.78rem; }
+  #qaFile { max-width:100%; color:var(--text); font-size:.82rem; }
+  #qaFileStatus { margin-top:.4rem; color:var(--muted); font-size:.8rem; }
   #qaResult { display:none; margin-top:1.5rem; padding:1.2rem 1.4rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); }
   #qaResult h2 { font-size:.9rem; color:var(--accent); margin-bottom:.6rem; }
   #qaAnswer { line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -226,6 +229,13 @@
   <!-- CONTEXT QA tab -->
   <div id="tab-qa" class="card" style="display:none">
     <div class="card-header"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span style="margin-left:.4rem">Контекстэд суурилсан асуулт-хариулт</span></div>
+    <div class="qa-field">
+      <label for="qaFile">Баримт сонгох (заавал биш)</label>
+      <input id="qaFile" type="file" accept=".pdf,.docx,.txt">
+      <button class="btn" id="qaUploadBtn" type="button" onclick="uploadQaDocument()">Файл уншуулах</button>
+      <div class="qa-file-hint">PDF, DOCX, UTF-8 TXT · 10 MB хүртэл · текст 20,000 тэмдэгт хүртэл</div>
+      <div id="qaFileStatus" aria-live="polite"></div>
+    </div>
     <div class="qa-field context">
       <label for="qaContext">Контекст / баримтын текст</label>
       <textarea class="qa-input" id="qaContext" maxlength="20000" placeholder="Хариулт хайх текстээ энд оруулна уу..."></textarea>
@@ -347,6 +357,43 @@ async function askQuestion() {
     errorBox.style.display = 'block';
   } finally {
     setLoading('qaBtn','qaSpinner','qaBtnIcon',false);
+  }
+}
+
+async function uploadQaDocument() {
+  const fileInput = document.getElementById('qaFile');
+  const button = document.getElementById('qaUploadBtn');
+  const errorBox = document.getElementById('qaError');
+  const status = document.getElementById('qaFileStatus');
+  const file = fileInput.files[0];
+  errorBox.style.display = 'none';
+  document.getElementById('qaResult').style.display = 'none';
+  status.textContent = '';
+  if (!file) {
+    errorBox.textContent = 'Эхлээд файл сонгоно уу.';
+    errorBox.style.display = 'block';
+    return;
+  }
+  const body = new FormData();
+  body.append('file', file);
+  button.disabled = true;
+  fileInput.disabled = true;
+  document.getElementById('qaBtn').disabled = true;
+  status.textContent = 'Файлыг уншиж байна...';
+  try {
+    const response = await fetch('/qa/document', {method:'POST', body});
+    const data = await response.json();
+    if (!response.ok || data.error) throw new Error(data.error || 'Файлыг уншиж чадсангүй.');
+    document.getElementById('qaContext').value = data.text;
+    status.textContent = `Уншсан файл: ${file.name} · ${data.text.length} тэмдэгт`;
+  } catch (error) {
+    status.textContent = 'Файл уншаагүй. Өмнөх контекст өөрчлөгдөөгүй.';
+    errorBox.textContent = error.message || 'Файлыг уншихад алдаа гарлаа.';
+    errorBox.style.display = 'block';
+  } finally {
+    button.disabled = false;
+    fileInput.disabled = false;
+    document.getElementById('qaBtn').disabled = false;
   }
 }
 

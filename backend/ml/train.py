@@ -5,8 +5,8 @@ from tqdm import tqdm
 import json
 from pathlib import Path
 
-from config import Config
-from evaluate import evaluate
+from .config import Config
+from .evaluate import evaluate
 
 
 def train(model, train_loader, val_loader, config: Config, device):

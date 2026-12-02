@@ -16,8 +16,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report
 from PIL import Image
-from document_text import DocumentInputError, MAX_FILE_BYTES, extract_document_text
-from qa import ContextQuestionAnswerer, QAInputError, QAServiceError
+from backend.services.document_text import DocumentInputError, DocumentServiceError, MAX_FILE_BYTES, extract_document_text
+from backend.services.ocr_text import extract_text_from_image
+from backend.services.qa import ContextQuestionAnswerer, QAInputError, QAServiceError
 
 try:
     import pytesseract
@@ -69,22 +70,6 @@ if MODEL_PATH.exists():
         model = pickle.load(f)
 else:
     model = build_model()
-
-
-# ─── OCR helper ───────────────────────────────────────────────────────────────
-def extract_text_from_image(pil_img: Image.Image) -> str:
-    """Монгол+Орос+Англи хэлээр зургаас текст гаргана."""
-    w, h = pil_img.size
-    if w < 1000:
-        scale = 1000 / w
-        pil_img = pil_img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
-    gray = pil_img.convert("L")
-    config = "--psm 6 --oem 3"
-    try:
-        langs = "mon+rus+eng" if "mon" in pytesseract.get_languages(config="") else "rus+eng"
-    except Exception:
-        langs = "rus+eng"
-    return pytesseract.image_to_string(gray, lang=langs, config=config).strip()
 
 
 # ─── routes ───────────────────────────────────────────────────────────────────
@@ -139,6 +124,9 @@ def upload_qa_document():
         text = extract_document_text(upload.filename, upload.stream.read(MAX_FILE_BYTES + 1))
     except DocumentInputError as e:
         return jsonify({"error": str(e)}), 400
+    except DocumentServiceError as e:
+        app.logger.exception("Document text extraction failed")
+        return jsonify({"error": str(e)}), 503
     return jsonify({"text": text})
 
 

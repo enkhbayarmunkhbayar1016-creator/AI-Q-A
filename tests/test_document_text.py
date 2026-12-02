@@ -3,11 +3,12 @@ import unittest
 from unittest.mock import patch
 
 from docx import Document
+from PIL import Image
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from document_text import DocumentInputError, MAX_FILE_BYTES, extract_document_text
-from qa import MAX_CONTEXT_CHARS
+from backend.services.document_text import DocumentInputError, MAX_FILE_BYTES, extract_document_text
+from backend.services.qa import MAX_CONTEXT_CHARS
 
 
 def make_pdf(text: str | None) -> bytes:
@@ -74,6 +75,53 @@ class DocumentTextTests(unittest.TestCase):
         writer.write(output)
         with self.assertRaisesRegex(DocumentInputError, "Нууц үгтэй"):
             extract_document_text("file.pdf", output.getvalue())
+
+    def test_scanned_pdf_and_image_use_ocr(self):
+        image = Image.new("RGB", (200, 200), "white")
+        for fmt, name in (("PDF", "scan.pdf"), ("PNG", "scan.png")):
+            output = io.BytesIO()
+            image.save(output, format=fmt)
+            with self.subTest(name=name), patch(
+                "backend.services.document_text.extract_text_from_image", return_value="Уншсан текст"
+            ) as ocr:
+                self.assertEqual(extract_document_text(name, output.getvalue()), "Уншсан текст")
+                ocr.assert_called_once()
+
+    def test_reports_missing_ocr_languages(self):
+        from backend.services.ocr_text import OCRUnavailableError
+
+        image = io.BytesIO()
+        Image.new("RGB", (200, 200), "white").save(image, format="PNG")
+        with patch(
+            "backend.services.document_text.extract_text_from_image", side_effect=OCRUnavailableError("OCR шаардлагатай")
+        ):
+            from app import app
+
+            with app.test_client() as client:
+                response = client.post(
+                    "/qa/document", data={"file": (io.BytesIO(image.getvalue()), "scan.png")}
+                )
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.get_json()["error"], "OCR шаардлагатай")
+
+    def test_pdf_text_follows_page_positions(self):
+        writer = PdfWriter()
+        page = writer.add_blank_page(width=200, height=200)
+        font = DictionaryObject({
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        })
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})
+        })
+        stream = DecodedStreamObject()
+        stream.set_data(b"BT /F1 12 Tf 20 50 Td (Bottom line) Tj ET BT /F1 12 Tf 20 150 Td (Top line) Tj ET")
+        page[NameObject("/Contents")] = writer._add_object(stream)
+        output = io.BytesIO()
+        writer.write(output)
+        text = extract_document_text("position.pdf", output.getvalue())
+        self.assertLess(text.index("Top line"), text.index("Bottom line"))
 
     def test_document_endpoint_and_question_flow(self):
         from app import app

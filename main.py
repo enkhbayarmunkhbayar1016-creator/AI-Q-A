@@ -4,12 +4,12 @@ import numpy as np
 import torch
 from transformers import AutoTokenizer
 
-from config import Config
-from data_loader import load_and_prepare_data
-from model import FakeNewsClassifier
-from train import train
-from evaluate import evaluate, print_report
-from predict import EmailPredictor
+from backend.ml.config import Config
+from backend.ml.data_loader import load_and_prepare_data
+from backend.ml.model import FakeNewsClassifier
+from backend.ml.train import train
+from backend.ml.evaluate import evaluate, print_report
+from backend.ml.predict import EmailPredictor
 
 
 SUPPORTED_MODELS = {

@@ -231,14 +231,15 @@
     <div class="card-header"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><span style="margin-left:.4rem">Контекстэд суурилсан асуулт-хариулт</span></div>
     <div class="qa-field">
       <label for="qaFile">Баримт сонгох (заавал биш)</label>
-      <input id="qaFile" type="file" accept=".pdf,.docx,.txt">
+      <input id="qaFile" type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp">
       <button class="btn" id="qaUploadBtn" type="button" onclick="uploadQaDocument()">Файл уншуулах</button>
-      <div class="qa-file-hint">PDF, DOCX, UTF-8 TXT · 10 MB хүртэл · текст 20,000 тэмдэгт хүртэл</div>
+      <div class="qa-file-hint">PDF, DOCX, UTF-8 TXT, зураг · 10 MB хүртэл · текст 100,000 тэмдэгт хүртэл</div>
+      <div class="qa-file-hint">Скан хуудсанд OCR хэрэглэнэ. Тексттэй PDF хуудсан дахь зураг тусад нь уншигдахгүй. Урт баримтад хариулт удаж болно.</div>
       <div id="qaFileStatus" aria-live="polite"></div>
     </div>
     <div class="qa-field context">
       <label for="qaContext">Контекст / баримтын текст</label>
-      <textarea class="qa-input" id="qaContext" maxlength="20000" placeholder="Хариулт хайх текстээ энд оруулна уу..."></textarea>
+      <textarea class="qa-input" id="qaContext" maxlength="100000" placeholder="Хариулт хайх текстээ энд оруулна уу..."></textarea>
     </div>
     <div class="qa-field">
       <label for="qaQuestion">Асуулт</label>

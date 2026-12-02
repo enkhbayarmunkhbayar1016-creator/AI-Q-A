@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 
 
-MAX_CONTEXT_CHARS = 20_000
+MAX_CONTEXT_CHARS = 100_000
 MAX_QUESTION_CHARS = 1_000
 DEFAULT_QA_MODEL = "deepset/xlm-roberta-base-squad2"
 

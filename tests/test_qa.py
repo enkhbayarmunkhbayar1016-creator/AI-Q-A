@@ -1,6 +1,6 @@
 import unittest
 
-from qa import ContextQuestionAnswerer, MAX_CONTEXT_CHARS, QAInputError
+from backend.services.qa import ContextQuestionAnswerer, MAX_CONTEXT_CHARS, QAInputError
 
 
 class ContextQuestionAnswererTests(unittest.TestCase):
@@ -32,6 +32,18 @@ class ContextQuestionAnswererTests(unittest.TestCase):
 
         with self.assertRaises(QAInputError):
             answerer.answer("x" * (MAX_CONTEXT_CHARS + 1), "Асуулт?")
+
+    def test_accepts_context_longer_than_old_limit(self):
+        seen = []
+
+        def fake_pipeline(**kwargs):
+            seen.append(kwargs["context"])
+            return {"answer": "хариулт", "score": 0.9}
+
+        answerer = ContextQuestionAnswerer(pipeline_factory=lambda _: fake_pipeline)
+        context = "текст " * 4_000 + "хариулт"
+        self.assertEqual(answerer.answer(context, "Асуулт?")["answer"], "хариулт")
+        self.assertEqual(seen, [context])
 
 
 if __name__ == "__main__":

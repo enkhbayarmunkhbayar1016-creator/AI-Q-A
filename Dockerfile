@@ -4,6 +4,8 @@ RUN apt-get update && apt-get install -y \
     tesseract-ocr \
     tesseract-ocr-rus \
     tesseract-ocr-eng \
+    tesseract-ocr-mon \
+    poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -14,4 +16,4 @@ COPY . .
 RUN python generate_dataset.py
 
 EXPOSE 10000
-CMD gunicorn app:app --bind 0.0.0.0:$PORT --timeout 120 --workers 1
+CMD gunicorn app:app --bind 0.0.0.0:$PORT --timeout 600 --workers 1

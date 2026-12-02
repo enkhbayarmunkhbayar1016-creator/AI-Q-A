@@ -1,8 +1,8 @@
 import torch
 from transformers import AutoTokenizer
-from model import FakeNewsClassifier
-from data_loader import clean_email
-from config import Config
+from .model import FakeNewsClassifier
+from .data_loader import clean_email
+from .config import Config
 
 LABEL_MAP = {0: "REAL EMAIL (ham)", 1: "SPAM / FAKE (phishing)"}
 

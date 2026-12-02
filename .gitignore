@@ -1,6 +1,7 @@
 emails.csv
 email_model.pkl
 venv/
+.venv/
 __pycache__/
 *.pyc
 *.pyo

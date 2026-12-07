@@ -7,7 +7,7 @@ import os, pickle, subprocess, sys, base64, io
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 from pathlib import Path
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify, render_template, send_from_directory
 
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -73,9 +73,19 @@ else:
 
 
 # ─── routes ───────────────────────────────────────────────────────────────────
+FRONTEND_DIST = Path(__file__).resolve().parent / "frontend" / "dist"
+
+
 @app.route("/")
 def index():
+    if (FRONTEND_DIST / "index.html").exists():
+        return send_from_directory(FRONTEND_DIST, "index.html")
     return render_template("index.html", ocr_available=OCR_AVAILABLE)
+
+
+@app.route("/assets/<path:filename>")
+def frontend_assets(filename):
+    return send_from_directory(FRONTEND_DIST / "assets", filename)
 
 
 @app.route("/predict", methods=["POST"])

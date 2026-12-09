@@ -444,21 +444,7 @@ export default function App() {
 
           <div className="page-wrap">
             <section className="hero-copy">
-              <div className="eyebrow">
-                <span className="eyebrow-icon">
-                  <Sparkles className="h-3.5 w-3.5" />
-                </span>
-                Хиймэл оюунт имэйл шинжээч
-              </div>
-              <h1>
-                Имэйлээ ухаалгаар
-                <br />
-                шинжлүүлээрэй.
-              </h1>
-              <p>
-                Имэйлийн агуулгыг секундын дотор шинжилж, спам болон залилангийн эрсдэлийг Монгол
-                хэл дээр илрүүлнэ.
-              </p>
+              <h1>MailMInd</h1>
             </section>
 
             <section className="service-switcher" aria-label="AI үйлчилгээ сонгох">
@@ -662,27 +648,6 @@ export default function App() {
             </section>
             )}
 
-            <section className="stats-row">
-              <div>
-                <strong>1,248</strong>
-                <span>Өнөөдөр шинжилсэн</span>
-              </div>
-              <div>
-                <strong>97.4%</strong>
-                <span>Загварын нарийвчлал</span>
-              </div>
-              <div>
-                <strong>&lt; 0.8 сек</strong>
-                <span>Дундаж хугацаа</span>
-              </div>
-              <div className="privacy-note">
-                <Shield className="h-5 w-5" />
-                <span>
-                  <strong>Нууцлал хамгаалагдсан</strong>
-                  Таны имэйлийг бид хадгалахгүй
-                </span>
-              </div>
-            </section>
           </div>
         </main>
       </div>
